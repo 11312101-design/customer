@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FeedMe 餵飽我｜全自動餐食訂閱服務</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F8F5F0; /* 溫潤燕麥米底色，護眼不刺眼 */
+      color: #2C2623; /* 暖深咖啡炭色，柔和好閱讀 */
+    }
+    .brand-gradient {
+      background: linear-gradient(135deg, #D95D39 0%, #E67E51 100%); /* 焦糖南瓜／溫暖赤陶橘，有食慾且不刺眼 */
+    }
+    .hero-warm-gradient {
+      background: linear-gradient(135deg, #C85232 0%, #DF7348 100%); /* 沉穩焦糖暖橘主視覺 */
+    }
+    .card-shadow {
+      box-shadow: 0 8px 22px -6px rgba(44, 38, 35, 0.06), 0 2px 6px -1px rgba(44, 38, 35, 0.03);
+    }
+    .tab-active {
+      color: #D95D39;
+      border-bottom: 3px solid #D95D39;
+      font-weight: 700;
+    }
+    .mobile-tab-active {
+      color: #D95D39;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.96); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20 md:pb-0">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-[#FDFBF7]/95 backdrop-blur border-b border-[#EAE3D9]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('dashboard')">
+        <div class="w-9 h-9 rounded-xl brand-gradient flex items-center justify-center text-white font-black text-lg shadow-xs">🍱</div>
+        <div>
+          <span class="font-black text-xl tracking-tight text-[#2C2623]">FeedMe <span class="text-[#D95D39]">餵飽我</span></span>
+          <span class="hidden sm:inline-block ml-2 text-xs bg-[#F4ECE4] text-[#B84B2B] px-2.5 py-0.5 rounded-full font-semibold">全自動餐食訂閱</span>
+        </div>
+      </div>
+
+      <!-- Desktop Tabs -->
+      <nav class="hidden md:flex items-center gap-8 h-full">
+        <button id="nav-dashboard" onclick="switchTab('dashboard')" class="h-full px-1 text-sm text-[#6B615A] hover:text-[#D95D39] transition tab-active">今日餐桌</button>
+        <button id="nav-radar" onclick="switchTab('radar')" class="h-full px-1 text-sm text-[#6B615A] hover:text-[#D95D39] transition">口味雷達設定</button>
+        <button id="nav-plans" onclick="switchTab('plans')" class="h-full px-1 text-sm text-[#6B615A] hover:text-[#D95D39] transition">訂閱方案</button>
+        <button id="nav-auth" onclick="switchTab('auth')" class="h-full px-1 text-sm text-[#6B615A] hover:text-[#D95D39] transition">登入／註冊</button>
+      </nav>
+
+      <!-- Right Controls: Auth Quick Button + Presentation Theory Drawer Trigger -->
+      <div class="flex items-center gap-2">
+        <button id="header-auth-btn" onclick="switchTab('auth')" class="text-xs sm:text-sm font-bold text-[#C85232] bg-[#F7ECE4] hover:bg-[#EFE0D5] border border-[#E5CFC0] px-3 py-1.5 rounded-full transition">
+          登入／註冊
+        </button>
+        <button onclick="toggleTheoryDrawer()" class="flex items-center gap-1.5 text-xs sm:text-sm font-bold bg-[#F3EFE6] hover:bg-[#E9E2D3] text-[#6E5A38] border border-[#DFD6C3] px-3 py-1.5 rounded-full transition">
+          <span>🎓</span>
+          <span class="hidden sm:inline">簡報理論對照</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== TAB 1: DASHBOARD (今日餐桌) ==================== -->
+    <section id="view-dashboard" class="space-y-6 animate-pop">
+
+      <!-- 1. User Status Banner (預設未登入狀態，可一鍵跳轉登入註冊) -->
+      <div id="banner-logged-out" class="bg-[#FDFBF7] rounded-2xl p-5 sm:p-6 border-2 border-dashed border-[#DFD3C3] card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-full bg-[#EFEAE2] text-[#8C8179] flex items-center justify-center font-black text-xl">👤</div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="font-bold text-lg text-[#2C2623]">尚未登入帳號</h1>
+              <span class="text-xs font-bold bg-[#EFEAE2] text-[#6B615A] px-2.5 py-0.5 rounded-full">訪客預覽模式</span>
+            </div>
+            <p class="text-sm text-[#5C534D] mt-1">
+              立即登入或註冊設定口味雷達與都會區配送地址，開啟每日免動腦自動供餐！
+              <button onclick="switchTab('auth')" class="ml-1 font-bold text-[#D95D39] underline hover:text-[#B54727] transition cursor-pointer">
+                👉 前往登入／註冊頁面
+              </button>
+            </p>
+          </div>
+        </div>
+        <button onclick="switchTab('auth')" class="shrink-0 px-5 py-2.5 rounded-xl brand-gradient text-white font-bold text-sm shadow-xs hover:opacity-95 transition">
+          登入／註冊帳號
+        </button>
+      </div>
+
+      <!-- Logged-in Status Banner (登入後顯示) -->
+      <div id="banner-logged-in" class="hidden bg-[#FDFBF7] rounded-2xl p-5 sm:p-6 border border-[#E8E0D5] card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div id="user-avatar" class="w-12 h-12 rounded-full bg-[#F5E4D8] text-[#C85232] flex items-center justify-center font-black text-xl">曾</div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 id="user-greeting" class="font-bold text-lg text-[#2C2623]">嗨，曾小姐（都會區外宿租屋示範帳號）</h1>
+              <span id="active-plan-badge" class="text-xs font-bold bg-[#E6EFEA] text-[#3B6E52] border border-[#C8DCD1] px-2.5 py-0.5 rounded-full">日常方案｜每週5餐</span>
+              <button onclick="logoutUser()" class="text-xs text-[#8C8179] hover:text-[#4A423D] underline ml-1">登出</button>
+            </div>
+            <p class="text-sm text-[#5C534D] mt-0.5">📍 都會區配送地址：<span id="display-station" class="font-semibold text-[#2C2623]">台北市信義區松仁路100號12樓（都會商辦／集合住宅）</span>（每日 12:00 準時送達）</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 bg-[#F6EFE6] px-4 py-2.5 rounded-xl border border-[#E6DACB]">
+          <div class="text-center pr-3 border-r border-[#DFD2C2]">
+            <div class="text-xs text-[#6B615A]">本週剩餘</div>
+            <div class="text-xl font-black text-[#D95D39]"><span id="remain-count">4</span> <span class="text-xs font-normal">餐</span></div>
+          </div>
+          <div class="text-center pl-1">
+            <div class="text-xs text-[#6B615A]">已順延額度</div>
+            <div class="text-xl font-black text-[#3B6E52]"><span id="deferred-count">0</span> <span class="text-xs font-normal">餐</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 首頁廣告橫幅區塊（焦糖暖橘＋溫潤奶白，有食慾又不刺眼） -->
+      <div class="rounded-2xl hero-warm-gradient text-[#FFFDF9] p-6 sm:p-7 card-shadow relative overflow-hidden">
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-6 space-y-2.5">
+            <span class="inline-block text-xs font-bold bg-black/15 px-3 py-1 rounded-full text-[#FFF6ED]">✨ 告別「今天吃什麼」的選擇疲勞</span>
+            <h2 class="text-2xl sm:text-3xl font-black leading-tight text-[#FFFDF9]">大人版的智慧營養午餐<br/>一次設定，每日準時餵飽你</h2>
+            <p class="text-xs sm:text-sm text-[#FDECE2] leading-relaxed">
+              還在滑外送滑到懷疑人生、為了湊免運硬點不需要的食物嗎？FeedMe 把挑選與規劃前置化，為你省下每天 25 分鐘的決策腦力。
+            </p>
+            <div class="pt-2 flex flex-wrap gap-2.5">
+              <button onclick="switchTab('radar')" class="px-4 py-2 rounded-xl bg-[#FDFBF7] text-[#C85232] font-black text-xs sm:text-sm shadow-xs hover:bg-[#F7F1E8] transition">
+                🎯 立即設定口味雷達
+              </button>
+              <button onclick="switchTab('plans')" class="px-4 py-2 rounded-xl bg-black/15 hover:bg-black/25 text-[#FFFDF9] font-bold text-xs sm:text-sm border border-white/25 transition">
+                查看週／月訂閱方案 →
+              </button>
+            </div>
+          </div>
+
+          <!-- Before vs After 精簡廣告對比卡（柔和米白底） -->
+          <div class="lg:col-span-6 bg-[#FDFBF7] text-[#2C2623] rounded-xl p-4 sm:p-5 shadow-md border border-[#EBDCD0]">
+            <div class="text-xs font-black text-[#C85232] mb-2.5 flex items-center justify-between">
+              <span>⚡ 為什麼選擇 FeedMe 餵飽我？</span>
+              <span class="text-[11px] text-[#8C8179] font-normal">傳統外送 vs. 自動訂閱</span>
+            </div>
+            <div class="space-y-2 text-xs">
+              <div class="grid grid-cols-12 gap-2 items-center p-2 rounded-lg bg-[#F5F0E8]">
+                <span class="col-span-3 font-bold text-[#3D3530]">餐點選擇</span>
+                <span class="col-span-4 text-[#948981] line-through">每餐滑手機重挑</span>
+                <span class="col-span-5 font-bold text-[#3B6E52]">✓ 依口味雷達自動配餐</span>
+              </div>
+              <div class="grid grid-cols-12 gap-2 items-center p-2 rounded-lg bg-[#F5F0E8]">
+                <span class="col-span-3 font-bold text-[#3D3530]">時間與運費</span>
+                <span class="col-span-4 text-[#948981] line-through">比價湊免運耗時</span>
+                <span class="col-span-5 font-bold text-[#3B6E52]">✓ 都會區順路集單免運</span>
+              </div>
+              <div class="grid grid-cols-12 gap-2 items-center p-2 rounded-lg bg-[#F5F0E8]">
+                <span class="col-span-3 font-bold text-[#3D3530]">預算與彈性</span>
+                <span class="col-span-4 text-[#948981] line-through">零散花費難掌控</span>
+                <span class="col-span-5 font-bold text-[#3B6E52]">✓ 固定預算＋截單前順延</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 2-Column Grid: 今日餐盒 & 彈性控制 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left 7 Cols: Today's Blind Box Meal -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="bg-[#FDFBF7] rounded-2xl p-6 border border-[#E8E0D5] card-shadow relative overflow-hidden">
+            <div class="flex items-center justify-between mb-4">
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold bg-[#E6EFEA] text-[#3B6E52] px-3 py-1 rounded-full">
+                <span class="w-2 h-2 rounded-full bg-[#4A8B68]"></span>
+                今日午餐推薦預覽
+              </span>
+              <span id="meal-rotation-tag" class="text-xs font-semibold bg-[#F4ECE1] text-[#7D623C] px-2.5 py-1 rounded-lg border border-[#E3D5C1]">🔄 輪替機制：米飯類主食</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-5 items-start">
+              <div id="meal-emoji" class="w-24 h-24 rounded-2xl bg-gradient-to-br from-[#F5E6D8] to-[#EFE2D1] flex items-center justify-center text-5xl shrink-0 border border-[#E5D3C1]">🍛</div>
+              <div class="flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 id="meal-title" class="text-xl sm:text-2xl font-black text-[#2C2623]">日式舒肥嫩雞咖哩飯</h2>
+                  <span id="meal-type-badge" class="text-xs bg-[#F6E5DA] text-[#C85232] font-bold px-2 py-0.5 rounded">標準均衡餐</span>
+                </div>
+                <p id="meal-desc" class="text-sm text-[#5C534D] mt-1.5 leading-relaxed">低溫舒肥雞胸搭配季節時蔬與溫潤甘口咖哩，系統已自動為您過濾忌口食材。</p>
+                <div class="flex flex-wrap gap-2 mt-3 text-xs text-[#6B615A]">
+                  <span class="bg-[#F2ECE4] px-2.5 py-1 rounded-md">🔥 約 <span id="meal-cal">640</span> kcal</span>
+                  <span class="bg-[#F2ECE4] px-2.5 py-1 rounded-md">💰 方案均攤 NT$ <span id="meal-price">105</span></span>
+                  <span id="filter-confirm-tag" class="bg-[#E6EFEA] text-[#3B6E52] px-2.5 py-1 rounded-md font-medium">✓ 已排除：香菜、辣</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-6 pt-5 border-t border-[#ECE4D9] flex flex-wrap items-center justify-between gap-3">
+              <button onclick="openNextMeal()" class="px-4 py-2.5 rounded-xl bg-[#F5E9DF] hover:bg-[#EDD8C8] text-[#C85232] font-bold text-sm transition flex items-center gap-1.5">
+                <span>🎲</span> 模擬開箱下一餐（防吃膩輪替）
+              </button>
+
+              <!-- Feedback Rating -->
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-[#8C8179]">餐後回饋：</span>
+                <button onclick="rateMeal('好吃')" class="px-3 py-1.5 rounded-lg border border-[#E2D9CE] bg-white hover:border-[#D95D39] hover:bg-[#FAF1EB] text-sm transition">😍 好吃</button>
+                <button onclick="rateMeal('普通')" class="px-3 py-1.5 rounded-lg border border-[#E2D9CE] bg-white hover:border-[#C89B54] hover:bg-[#FAF5EB] text-sm transition">😐 普通</button>
+                <button onclick="rateMeal('不喜歡')" class="px-3 py-1.5 rounded-lg border border-[#E2D9CE] bg-white hover:border-[#C85A53] hover:bg-[#FAEDED] text-sm transition">😣 不喜歡</button>
+              </div>
+            </div>
+            <p id="feedback-toast" class="hidden mt-3 text-xs font-medium text-[#3B6E52] bg-[#E6EFEA] px-3 py-2 rounded-lg"></p>
+          </div>
+
+          <!-- Weekly Schedule -->
+          <div class="bg-[#FDFBF7] rounded-2xl p-6 border border-[#E8E0D5] card-shadow">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-[#2C2623]">本週自動排程總覽（預設效應）</h3>
+              <span class="text-xs text-[#8C8179]">前一日 18:00 截單前可隨時調整</span>
+            </div>
+            <div class="grid grid-cols-5 gap-2 text-center text-xs">
+              <div class="p-3 rounded-xl bg-[#F2ECE4] border border-[#E5DDD2] opacity-70">
+                <div class="font-bold text-[#6B615A]">週一</div>
+                <div class="text-lg my-1">🍱</div>
+                <div class="text-[#6B615A]">已領取</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#FAF0E8] border-2 border-[#D95D39]">
+                <div class="font-bold text-[#C85232]">週二(今)</div>
+                <div class="text-lg my-1">🍛</div>
+                <div class="text-[#C85232] font-bold">已送達</div>
+              </div>
+              <div id="wed-card" class="p-3 rounded-xl bg-white border border-[#E2D9CE]">
+                <div class="font-bold text-[#2C2623]">週三</div>
+                <div id="wed-icon" class="text-lg my-1">🎁</div>
+                <div id="wed-status" class="text-[#3B6E52] font-semibold">待配餐</div>
+              </div>
+              <div class="p-3 rounded-xl bg-white border border-[#E2D9CE]">
+                <div class="font-bold text-[#2C2623]">週四</div>
+                <div class="text-lg my-1">🎁</div>
+                <div class="text-[#6B615A]">已排程</div>
+              </div>
+              <div class="p-3 rounded-xl bg-white border border-[#E2D9CE]">
+                <div class="font-bold text-[#2C2623]">週五</div>
+                <div class="text-lg my-1">🎁</div>
+                <div class="text-[#6B615A]">已排程</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Loss Aversion & Quick Controls -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-[#FDFBF7] rounded-2xl p-6 border border-[#E8E0D5] card-shadow">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="text-xl">🛡️</span>
+              <h3 class="font-bold text-lg text-[#2C2623]">臨時有約？一鍵彈性暫停</h3>
+            </div>
+            <p class="text-sm text-[#5C534D] leading-relaxed mb-4">
+              明天臨時有聚餐、外出或行程異動嗎？只要在<strong>今日 18:00 截單前</strong>點擊暫停，該餐額度將<strong>自動向後順延</strong>，絕不浪費一毛錢。
+            </p>
+            <button id="pause-btn" onclick="openPauseModal()" class="w-full py-3.5 px-4 rounded-xl brand-gradient hover:opacity-95 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <span>⏸️</span> 暫停明日（週三）配送並順延額度
+            </button>
+            <div class="mt-4 pt-4 border-t border-[#ECE4D9]">
+              <div class="text-xs font-bold text-[#3D3530] mb-1.5">已過 18:00 截單時間怎麼辦？</div>
+              <button onclick="transferMeal()" class="w-full py-2 px-3 rounded-lg bg-[#F5F0E8] hover:bg-[#EBE3D8] text-[#4A423D] text-xs font-semibold border border-[#E0D6C8] transition">
+                🤝 啟動「同大樓／鄰近地址轉讓」給同事或鄰居代領
+              </button>
+              <p id="transfer-msg" class="hidden mt-2 text-xs text-[#7D623C] bg-[#F5EDE0] p-2 rounded-lg">✅ 已產生今日取餐轉讓碼 #FM882，同棟大樓同事或鄰近地址親友可直接憑碼領取！</p>
+            </div>
+          </div>
+
+          <div class="bg-[#F3ECE1] rounded-2xl p-5 border border-[#E3D6C3]">
+            <h4 class="font-bold text-sm text-[#5E492D] mb-2">💡 為什麼你今天省了 25 分鐘？</h4>
+            <p class="text-xs text-[#6E593C] leading-relaxed">
+              一般外送平台平均需瀏覽 15～20 家餐廳才能做出決定。FeedMe 透過「口味雷達」與「週期性預設配餐」，將決策前置化，把時間留給工作、生活與休息。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TASTE RADAR (口味雷達設定 + 自訂黑名單) ==================== -->
+    <section id="view-radar" class="hidden space-y-6 animate-pop">
+      <div class="bg-[#FDFBF7] rounded-2xl p-6 sm:p-8 border border-[#E8E0D5] card-shadow">
+        <div class="max-w-3xl">
+          <span class="text-xs font-bold text-[#C85232] bg-[#F6E5DA] px-3 py-1 rounded-full">決策前置化設定</span>
+          <h2 class="text-2xl font-black text-[#2C2623] mt-2">個人化口味雷達與飲食禁忌</h2>
+          <p class="text-sm text-[#5C534D] mt-1">只需設定一次，演算法即會從每週標準化菜單庫中進行「硬性過濾」與「多樣性輪替」。</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-6 pt-6 border-t border-[#ECE4D9]">
+          <!-- Left Settings -->
+          <div class="space-y-6">
+            <div>
+              <label class="block text-sm font-bold text-[#2C2623] mb-2">1. 餐點方案等級</label>
+              <div class="grid grid-cols-2 gap-3">
+                <button id="tier-std" onclick="selectTier('標準均衡餐')" class="p-3.5 rounded-xl border-2 border-[#D95D39] bg-[#FAF0E8] text-left transition">
+                  <div class="font-bold text-sm text-[#2C2623]">🍱 標準均衡餐</div>
+                  <div class="text-xs text-[#6B615A] mt-0.5">家常主食＋雙配菜</div>
+                </button>
+                <button id="tier-healthy" onclick="selectTier('低脂健康餐')" class="p-3.5 rounded-xl border border-[#DFD6C9] bg-white hover:border-[#D95D39] text-left transition">
+                  <div class="font-bold text-sm text-[#2C2623]">🥗 低脂健康餐</div>
+                  <div class="text-xs text-[#6B615A] mt-0.5">高蛋白＋紫米飯時蔬</div>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <label class="text-sm font-bold text-[#2C2623]">2. 單餐預算上限</label>
+                <span class="text-base font-black text-[#D95D39]">NT$ <span id="budget-val">105</span> / 餐</span>
+              </div>
+              <input id="budget-slider" type="range" min="90" max="160" step="5" value="105" oninput="updateBudget(this.value)" class="w-full accent-[#D95D39] cursor-pointer" />
+              <div class="flex justify-between text-xs text-[#8C8179] mt-1">
+                <span>NT$ 90（輕省小資）</span>
+                <span>NT$ 125（小資日常）</span>
+                <span>NT$ 160（豪華加量）</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-bold text-[#2C2623] mb-1">3. 都會區自填配送地址（含管理室／大樓名稱）</label>
+              <p class="text-xs text-[#7A6F67] mb-2">目前開放雙北及都會商圈範圍，輸入完整地址後系統將自動併入同區域集單路線。</p>
+              <input id="station-select" type="text" value="台北市信義區松仁路100號12樓（都會商辦／集合住宅）" placeholder="請輸入都會區配送地址（例：台北市大安區忠孝東路四段...）" class="w-full p-3 rounded-xl border border-[#DFD6C9] text-sm bg-white text-[#2C2623] focus:outline-none focus:border-[#D95D39]" />
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <span class="text-[11px] text-[#7A6F67] self-center">快速帶入範例：</span>
+                <button type="button" onclick="document.getElementById('station-select').value='台北市信義區松仁路100號12樓（都會商辦／集合住宅）'" class="text-[11px] px-2.5 py-1 rounded-full bg-[#EFEAE2] hover:bg-[#E4DDD2] text-[#4A423D] transition">信義區商辦大樓</button>
+                <button type="button" onclick="document.getElementById('station-select').value='新北市板橋區文化路一段188號8樓（社區管理室代收）'" class="text-[11px] px-2.5 py-1 rounded-full bg-[#EFEAE2] hover:bg-[#E4DDD2] text-[#4A423D] transition">板橋區集合住宅</button>
+                <button type="button" onclick="document.getElementById('station-select').value='台北市大安區和平東路二段96巷15號4樓（校外租屋處）'" class="text-[11px] px-2.5 py-1 rounded-full bg-[#EFEAE2] hover:bg-[#E4DDD2] text-[#4A423D] transition">大安區校外租屋</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Settings: Blacklist (含自訂新增) & Radar -->
+          <div class="space-y-6">
+            <div>
+              <label class="block text-sm font-bold text-[#2C2623] mb-1.5">4. 絕對排除黑名單（硬性過濾）</label>
+              <p class="text-xs text-[#6B615A] mb-3">點擊勾選不吃或過敏的食材，也可<strong>自行輸入新增</strong>，系統將 100% 避開：</p>
+
+              <!-- 自訂新增討厭食物輸入框 -->
+              <div class="flex gap-2 mb-3">
+                <input id="custom-avoid-input" type="text" placeholder="輸入討厭或過敏食材（如：青椒、茄子、芋頭）" onkeydown="if(event.key==='Enter'){event.preventDefault(); addCustomAvoid();}" class="flex-1 px-3.5 py-2 rounded-xl border border-[#DFD6C9] bg-white text-xs sm:text-sm focus:outline-none focus:border-[#D95D39]" />
+                <button onclick="addCustomAvoid()" class="px-4 py-2 rounded-xl bg-[#3D3530] hover:bg-[#2C2623] text-white text-xs sm:text-sm font-bold shrink-0 transition">
+                  + 新增
+                </button>
+              </div>
+
+              <div id="blacklist-container" class="flex flex-wrap gap-2">
+                <button onclick="toggleAvoid(this, '香菜')" class="avoid-chip px-3.5 py-2 rounded-full text-xs font-bold bg-[#F8E5E2] text-[#B34338] border border-[#E8C5C0]">✕ 不吃香菜</button>
+                <button onclick="toggleAvoid(this, '辣')" class="avoid-chip px-3.5 py-2 rounded-full text-xs font-bold bg-[#F8E5E2] text-[#B34338] border border-[#E8C5C0]">✕ 不吃辣</button>
+                <button onclick="toggleAvoid(this, '牛肉')" class="avoid-chip px-3.5 py-2 rounded-full text-xs font-bold bg-[#EFEAE2] text-[#5C534D] border border-[#E0D7CB]">+ 不吃牛肉</button>
+                <button onclick="toggleAvoid(this, '海鮮')" class="avoid-chip px-3.5 py-2 rounded-full text-xs font-bold bg-[#EFEAE2] text-[#5C534D] border border-[#E0D7CB]">+ 海鮮過敏</button>
+                <button onclick="toggleAvoid(this, '炸物')" class="avoid-chip px-3.5 py-2 rounded-full text-xs font-bold bg-[#EFEAE2] text-[#5C534D] border border-[#E0D7CB]">+ 少吃炸物</button>
+                <button onclick="toggleAvoid(this, '全素食')" class="avoid-chip px-3.5 py-2 rounded-full text-xs font-bold bg-[#EFEAE2] text-[#5C534D] border border-[#E0D7CB]">+ 蛋奶/全素</button>
+              </div>
+            </div>
+
+            <!-- Dynamic Taste Radar Bars -->
+            <div class="bg-[#F5EFE6] p-4 rounded-xl border border-[#E6DACB]">
+              <div class="text-sm font-bold text-[#2C2623] mb-3">📊 AI 口味雷達權重分佈</div>
+              <div class="space-y-2.5 text-xs">
+                <div>
+                  <div class="flex justify-between mb-1"><span class="font-medium text-[#3D3530]">台式／家常便當</span><span id="w-tw" class="font-bold text-[#D95D39]">45%</span></div>
+                  <div class="w-full bg-[#E3D9CB] rounded-full h-2"><div id="bar-tw" class="bg-[#D95D39] h-2 rounded-full transition-all" style="width: 45%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1"><span class="font-medium text-[#3D3530]">日式／韓式風味</span><span id="w-jp" class="font-bold text-[#B8823B]">35%</span></div>
+                  <div class="w-full bg-[#E3D9CB] rounded-full h-2"><div id="bar-jp" class="bg-[#C89348] h-2 rounded-full transition-all" style="width: 35%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1"><span class="font-medium text-[#3D3530]">輕食／低脂健康餐</span><span id="w-hl" class="font-bold text-[#3B6E52]">20%</span></div>
+                  <div class="w-full bg-[#E3D9CB] rounded-full h-2"><div id="bar-hl" class="bg-[#4A8B68] h-2 rounded-full transition-all" style="width: 20%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-8 pt-5 border-t border-[#ECE4D9] flex items-center justify-between flex-wrap gap-4">
+          <span id="save-radar-msg" class="text-sm font-bold text-[#3B6E52]"></span>
+          <button onclick="savePreferences()" class="px-6 py-3 rounded-xl brand-gradient text-white font-bold text-sm shadow-sm hover:opacity-95 transition">
+            儲存偏好並套用至自動配餐
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SUBSCRIPTION PLANS (訂閱方案 + 完整結帳畫面) ==================== -->
+    <section id="view-plans" class="hidden space-y-8 animate-pop">
+      <div class="text-center max-w-2xl mx-auto">
+        <span class="text-xs font-bold text-[#C85232] bg-[#F6E5DA] px-3 py-1 rounded-full">心理帳戶預算管理</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-[#2C2623] mt-2">簡單透明的訂閱方案，告別外送湊免運</h2>
+        <p class="text-sm text-[#5C534D] mt-2">支持低門檻「單週體驗」與高CP值「月訂閱」，把零散餐費轉化為可預期的生活預算。</p>
+
+        <!-- Billing Cycle Toggle -->
+        <div class="inline-flex items-center bg-[#ECE4D8] p-1 rounded-xl mt-5">
+          <button id="bill-week" onclick="setBilling('week')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#FDFBF7] text-[#2C2623] shadow-xs transition">週訂閱（低門檻體驗）</button>
+          <button id="bill-month" onclick="setBilling('month')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-[#6B615A] hover:text-[#2C2623] transition">月訂閱（享 9 折優惠）</button>
+        </div>
+      </div>
+
+      <!-- 3 Pricing Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Light Plan -->
+        <div class="bg-[#FDFBF7] rounded-2xl p-6 border border-[#E5DDD2] card-shadow flex flex-col justify-between">
+          <div>
+            <div class="text-xs font-bold text-[#8C8179] uppercase">Light Plan</div>
+            <h3 class="text-xl font-black text-[#2C2623] mt-1">輕量方案</h3>
+            <p class="text-xs text-[#6B615A] mt-1">適合用餐需求較少、想先試水溫者</p>
+            <div class="my-5">
+              <span class="text-3xl font-black text-[#2C2623]">NT$ <span id="price-light">330</span></span>
+              <span id="unit-light" class="text-xs text-[#6B615A]"> / 週（每週 3 餐）</span>
+            </div>
+            <ul class="space-y-2.5 text-sm text-[#5C534D]">
+              <li>✓ 任選週一至週五其中 3 天</li>
+              <li>✓ 都會區指定地址準時送達免運費</li>
+              <li>✓ 截單前隨時一鍵暫停順延</li>
+            </ul>
+          </div>
+          <button onclick="openCheckoutModal('輕量方案', 3)" class="mt-6 w-full py-3 rounded-xl border-2 border-[#D95D39] text-[#D95D39] hover:bg-[#FAF0E8] font-bold text-sm transition">選擇輕量方案</button>
+        </div>
+
+        <!-- Daily Plan (Popular) -->
+        <div class="bg-[#FDFBF7] rounded-2xl p-6 border-2 border-[#D95D39] card-shadow relative flex flex-col justify-between">
+          <span class="absolute -top-3 right-5 brand-gradient text-white text-xs font-bold px-3 py-1 rounded-full shadow-xs">🔥 都會上班族／外宿首選</span>
+          <div>
+            <div class="text-xs font-bold text-[#D95D39] uppercase">Daily Plan</div>
+            <h3 class="text-xl font-black text-[#2C2623] mt-1">日常方案</h3>
+            <p class="text-xs text-[#6B615A] mt-1">完整包辦平日午餐或晚餐，免動腦首選</p>
+            <div class="my-5">
+              <span class="text-3xl font-black text-[#D95D39]">NT$ <span id="price-daily">550</span></span>
+              <span id="unit-daily" class="text-xs text-[#6B615A]"> / 週（每週 5 餐）</span>
+            </div>
+            <ul class="space-y-2.5 text-sm text-[#5C534D]">
+              <li>✓ 週一至週五每日準時供餐</li>
+              <li>✓ 完整口味雷達＋防吃膩輪替</li>
+              <li>✓ 未用餐額度無條件順延</li>
+            </ul>
+          </div>
+          <button onclick="openCheckoutModal('日常方案', 5)" class="mt-6 w-full py-3 rounded-xl brand-gradient text-white font-bold text-sm shadow-sm hover:opacity-95 transition">立即訂閱日常方案</button>
+        </div>
+
+        <!-- Complete Plan -->
+        <div class="bg-[#FDFBF7] rounded-2xl p-6 border border-[#E5DDD2] card-shadow flex flex-col justify-between">
+          <div>
+            <div class="text-xs font-bold text-[#8C8179] uppercase">Complete Plan</div>
+            <h3 class="text-xl font-black text-[#2C2623] mt-1">完整方案</h3>
+            <p class="text-xs text-[#6B615A] mt-1">午晚餐皆需安排的重度忙碌族群</p>
+            <div class="my-5">
+              <span class="text-3xl font-black text-[#2C2623]">NT$ <span id="price-full">1,050</span></span>
+              <span id="unit-full" class="text-xs text-[#6B615A]"> / 週（每週 10 餐）</span>
+            </div>
+            <ul class="space-y-2.5 text-sm text-[#5C534D]">
+              <li>✓ 週一至週五午餐＋晚餐全包</li>
+              <li>✓ 均攤單餐只要 NT$ 105 起</li>
+              <li>✓ 支援同配送區域額度轉讓親友</li>
+            </ul>
+          </div>
+          <button onclick="openCheckoutModal('完整方案', 10)" class="mt-6 w-full py-3 rounded-xl border-2 border-[#3D3530] text-[#3D3530] hover:bg-[#F2ECE4] font-bold text-sm transition">選擇完整方案</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: AUTH / MEMBER PROFILE (登入註冊 / 會員中心) ==================== -->
+    <section id="view-auth" class="hidden animate-pop">
+      <!-- State A: Logged-out Auth Card -->
+      <div id="auth-guest-card" class="max-w-md mx-auto bg-[#FDFBF7] rounded-2xl p-6 sm:p-8 border border-[#E8E0D5] card-shadow">
+        <div class="text-center mb-6">
+          <div class="w-12 h-12 rounded-2xl brand-gradient text-white font-black text-2xl flex items-center justify-center mx-auto shadow-xs">🍱</div>
+          <h2 class="text-2xl font-black text-[#2C2623] mt-3">歡迎來到 FeedMe 餵飽我</h2>
+          <p class="text-xs text-[#6B615A] mt-1">登入或建立帳號，開啟你的全自動每日供餐服務</p>
+        </div>
+
+        <!-- Login / Register Sub-tabs -->
+        <div class="grid grid-cols-2 bg-[#ECE4D8] p-1 rounded-xl mb-6 text-xs sm:text-sm font-bold">
+          <button id="auth-tab-login" onclick="switchAuthMode('login')" class="py-2 rounded-lg bg-[#FDFBF7] text-[#2C2623] shadow-xs transition">會員登入</button>
+          <button id="auth-tab-register" onclick="switchAuthMode('register')" class="py-2 rounded-lg text-[#6B615A] hover:text-[#2C2623] transition">免費註冊</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-[#3D3530] mb-1">電子信箱 / 會員帳號</label>
+            <input id="login-email" type="text" required value="tseng.yuw@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C9] bg-white text-sm focus:outline-none focus:border-[#D95D39]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#3D3530] mb-1">密碼</label>
+            <input type="password" required value="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C9] bg-white text-sm focus:outline-none focus:border-[#D95D39]" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl brand-gradient text-white font-bold text-sm shadow-sm hover:opacity-95 transition">
+            立即登入
+          </button>
+          <div class="pt-2 text-center">
+            <button type="button" onclick="quickDemoLogin()" class="text-xs font-bold text-[#D95D39] hover:underline">
+              ⚡ 上台演示專用：一鍵快速登入示範帳號（曾小姐｜都會區租屋）
+            </button>
+          </div>
+        </form>
+
+        <!-- Register Form -->
+        <form id="form-register" onsubmit="handleRegister(event)" class="hidden space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-[#3D3530] mb-1">您的姓名／稱呼（顯示於首頁）</label>
+            <input id="reg-name" type="text" required placeholder="例如：曾小姐、林先生" class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C9] bg-white text-sm focus:outline-none focus:border-[#D95D39]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#3D3530] mb-1">聯絡手機</label>
+            <input id="reg-phone" type="tel" required placeholder="0912-345-678" class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C9] bg-white text-sm focus:outline-none focus:border-[#D95D39]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#3D3530] mb-1">電子信箱</label>
+            <input id="reg-email" type="email" required placeholder="name@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C9] bg-white text-sm focus:outline-none focus:border-[#D95D39]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#3D3530] mb-1">設定密碼</label>
+            <input type="password" required placeholder="請輸入 6 位數以上密碼" class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C9] bg-white text-sm focus:outline-none focus:border-[#D95D39]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#3D3530] mb-1">預設都會區配送地址</label>
+            <input id="reg-station" type="text" required value="台北市信義區松仁路100號12樓（都會商辦／集合住宅）" placeholder="請輸入都會區地址（含樓層或管理室代收說明）" class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C9] text-sm bg-white text-[#2C2623] focus:outline-none focus:border-[#D95D39]" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl brand-gradient text-white font-bold text-sm shadow-sm hover:opacity-95 transition">
+            完成註冊並前往設定口味雷達
+          </button>
+        </form>
+      </div>
+
+      <!-- State B: Logged-in Member Profile & Settings Center (登入後顯示個人資料與付款設定) -->
+      <div id="auth-profile-card" class="hidden max-w-3xl mx-auto space-y-6">
+        <!-- Top Member Status Card -->
+        <div class="bg-[#FDFBF7] rounded-2xl p-6 border border-[#E8E0D5] card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div id="profile-avatar" class="w-14 h-14 rounded-2xl brand-gradient text-white flex items-center justify-center font-black text-2xl shadow-xs">曾</div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="profile-header-name" class="text-xl font-black text-[#2C2623]">曾小姐</h2>
+                <span class="text-xs font-bold bg-[#E6EFEA] text-[#3B6E52] border border-[#C8DCD1] px-2.5 py-0.5 rounded-full">✓ 已登入會員</span>
+              </div>
+              <p id="profile-header-sub" class="text-xs text-[#6B615A] mt-1">tseng.yuw@example.com ｜ 都會區外宿／上班族訂閱戶</p>
+            </div>
+          </div>
+          <button type="button" onclick="logoutUser()" class="self-start sm:self-center px-4 py-2 rounded-xl border border-[#E5CFC0] bg-[#FAF0E8] hover:bg-[#F3E2D5] text-xs font-bold text-[#B54727] transition">
+            登出帳號
+          </button>
+        </div>
+
+        <!-- Editable Profile Form -->
+        <form onsubmit="saveUserProfile(event)" class="bg-[#FDFBF7] rounded-2xl p-6 sm:p-7 border border-[#E8E0D5] card-shadow space-y-6">
+          <div class="border-b border-[#ECE4D9] pb-3">
+            <h3 class="text-lg font-black text-[#2C2623]">👤 個人基本資料與配送設定</h3>
+            <p class="text-xs text-[#6B615A] mt-0.5">修改後將同步更新首頁顯示、外送員聯絡資訊與結帳預設資料。</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-[#3D3530] mb-1">收件人姓名／稱呼</label>
+              <input id="prof-name" type="text" required value="曾小姐" class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C9] bg-white text-sm text-[#2C2623] focus:outline-none focus:border-[#D95D39]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#3D3530] mb-1">聯絡手機（外送抵達通知）</label>
+              <input id="prof-phone" type="tel" required value="0912-345-678" placeholder="09XX-XXX-XXX" class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C9] bg-white text-sm text-[#2C2623] focus:outline-none focus:border-[#D95D39]" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-[#3D3530] mb-1">電子信箱（帳單與週報寄送）</label>
+              <input id="prof-email" type="email" required value="tseng.yuw@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C9] bg-white text-sm text-[#2C2623] focus:outline-none focus:border-[#D95D39]" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-[#3D3530] mb-1">都會區預設配送地址</label>
+              <input id="prof-address" type="text" required value="台北市信義區松仁路100號12樓（都會商辦／集合住宅）" placeholder="請輸入完整都會區地址" class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C9] bg-white text-sm text-[#2C2623] focus:outline-none focus:border-[#D95D39]" />
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <span class="text-[11px] text-[#7A6F67] self-center">常用都會地址切換：</span>
+                <button type="button" onclick="document.getElementById('prof-address').value='台北市信義區松仁路100號12樓（都會商辦／集合住宅）'" class="text-[11px] px-2.5 py-1 rounded-full bg-[#EFEAE2] hover:bg-[#E4DDD2] text-[#4A423D] transition">信義區商辦</button>
+                <button type="button" onclick="document.getElementById('prof-address').value='新北市板橋區文化路一段188號8樓（社區管理室代收）'" class="text-[11px] px-2.5 py-1 rounded-full bg-[#EFEAE2] hover:bg-[#E4DDD2] text-[#4A423D] transition">板橋區住宅</button>
+                <button type="button" onclick="document.getElementById('prof-address').value='台北市大安區和平東路二段96巷15號4樓（校外租屋處）'" class="text-[11px] px-2.5 py-1 rounded-full bg-[#EFEAE2] hover:bg-[#E4DDD2] text-[#4A423D] transition">大安區租屋</button>
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-[#3D3530] mb-1">外送放餐備註（無接觸配送偏好）</label>
+              <input id="prof-note" type="text" value="請交給1樓管理室代收並傳LINE通知，謝謝！" placeholder="例如：放門口鞋櫃上、交給警衛室代收" class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD6C9] bg-white text-sm text-[#2C2623] focus:outline-none focus:border-[#D95D39]" />
+            </div>
+          </div>
+
+          <!-- Payment Method & E-Invoice Settings -->
+          <div class="pt-4 border-t border-[#ECE4D9] space-y-4">
+            <div>
+              <h4 class="text-sm font-black text-[#2C2623]">💳 預設自動扣款與付款方式</h4>
+              <p class="text-xs text-[#6B615A] mt-0.5">選擇偏好的預付方式，續訂方案時將自動帶入。</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <button type="button" onclick="selectProfilePayMethod('LINE Pay', this)" class="prof-pay-btn p-3.5 rounded-xl border-2 border-[#D95D39] bg-[#FAF0E8] text-left transition">
+                <div class="font-black text-[#C85232] text-sm">LINE Pay</div>
+                <div class="text-[#6B615A] mt-0.5">已綁定帳號（預設）</div>
+              </button>
+              <button type="button" onclick="selectProfilePayMethod('Apple Pay', this)" class="prof-pay-btn p-3.5 rounded-xl border border-[#DFD6C9] bg-white hover:border-[#D95D39] text-left transition">
+                <div class="font-black text-[#2C2623] text-sm">Apple Pay</div>
+                <div class="text-[#6B615A] mt-0.5">支援 Face ID 快速扣款</div>
+              </button>
+              <button type="button" onclick="selectProfilePayMethod('信用卡', this)" class="prof-pay-btn p-3.5 rounded-xl border border-[#DFD6C9] bg-white hover:border-[#D95D39] text-left transition">
+                <div class="font-black text-[#2C2623] text-sm">信用卡（末四碼 8821）</div>
+                <div class="text-[#6B615A] mt-0.5">Visa / Mastercard 自動續訂</div>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div>
+                <label class="block text-xs font-bold text-[#3D3530] mb-1">電子發票手機條碼載具</label>
+                <input id="prof-carrier" type="text" value="/AB12345" placeholder="/XXXXXXX" class="w-full px-3.5 py-2 rounded-xl border border-[#DFD6C9] bg-white text-sm font-mono text-[#2C2623] focus:outline-none focus:border-[#D95D39]" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[#3D3530] mb-1">LINE 每日配餐通知狀態</label>
+                <div class="px-3.5 py-2 rounded-xl border border-[#C8DCD1] bg-[#E6EFEA] text-xs font-bold text-[#3B6E52] flex items-center justify-between">
+                  <span>✓ 已連動 FeedMe 官方帳號</span>
+                  <span>每日 11:30 推播</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+            <p id="profile-save-msg" class="text-xs font-bold text-[#3B6E52]"></p>
+            <button type="submit" class="px-6 py-3 rounded-xl brand-gradient text-white font-bold text-sm shadow-sm hover:opacity-95 transition">
+              💾 儲存個人資料與付款設定
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-[#FDFBF7] border-t border-[#EAE3D9] flex justify-around py-2 z-40">
+    <button id="mnav-dashboard" onclick="switchTab('dashboard')" class="flex flex-col items-center text-xs font-bold mobile-tab-active">
+      <span class="text-lg">🍱</span><span>今日餐桌</span>
+    </button>
+    <button id="mnav-radar" onclick="switchTab('radar')" class="flex flex-col items-center text-xs text-[#6B615A]">
+      <span class="text-lg">🎯</span><span>口味雷達</span>
+    </button>
+    <button id="mnav-plans" onclick="switchTab('plans')" class="flex flex-col items-center text-xs text-[#6B615A]">
+      <span class="text-lg">💳</span><span>訂閱方案</span>
+    </button>
+    <button id="mnav-auth" onclick="switchTab('auth')" class="flex flex-col items-center text-xs text-[#6B615A]">
+      <span class="text-lg">👤</span><span>登入註冊</span>
+    </button>
+  </nav>
+
+  <!-- Slide-out Presentation Theory Drawer -->
+  <div id="theory-drawer" class="fixed inset-y-0 right-0 w-80 sm:w-96 bg-[#FDFBF7] shadow-2xl border-l border-[#E8E0D5] z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-5 hero-warm-gradient text-[#FFFDF9] flex items-center justify-between">
+      <div>
+        <div class="text-xs font-bold opacity-90">上台簡報輔助導覽</div>
+        <h3 class="font-black text-lg">消費者行為理論對照表</h3>
+      </div>
+      <button onclick="toggleTheoryDrawer()" class="w-8 h-8 rounded-full bg-black/15 hover:bg-black/25 flex items-center justify-center font-bold">✕</button>
+    </div>
+    <div class="p-5 overflow-y-auto space-y-4 text-xs leading-relaxed flex-1">
+      <div class="p-3.5 rounded-xl bg-[#FAF0E8] border border-[#EBD5C5]">
+        <div class="font-black text-sm text-[#C85232] mb-1">1. 決策疲勞（Decision Fatigue）</div>
+        <p class="text-[#4A423D]">對應「<strong>口味雷達設定</strong>」：將每日重複思考三餐的高頻率微決策「前置化」，註冊時設定一次即可自動配餐。</p>
+      </div>
+      <div class="p-3.5 rounded-xl bg-[#F5EFE4] border border-[#E4D8C3]">
+        <div class="font-black text-sm text-[#7D623C] mb-1">2. 心理帳戶（Mental Accounting）</div>
+        <p class="text-[#4A423D]">對應「<strong>週／月訂閱與一次結帳</strong>」：將零散的外送付款整合成可預期的固定生活預算，降低每次結帳的花錢痛感。</p>
+      </div>
+      <div class="p-3.5 rounded-xl bg-[#EAEFF2] border border-[#CED9E0]">
+        <div class="font-black text-sm text-[#3B5B6E] mb-1">3. 預設效應（Default Effect）</div>
+        <p class="text-[#4A423D]">對應「<strong>本週自動排程</strong>」：以自動送餐為預設狀態，減少每日操作負擔，並輔以透明截單提醒與一鍵修改。</p>
+      </div>
+      <div class="p-3.5 rounded-xl bg-[#E6EFEA] border border-[#C8DCD1]">
+        <div class="font-black text-sm text-[#3B6E52] mb-1">4. 損失規避（Loss Aversion）</div>
+        <p class="text-[#4A423D]">對應「<strong>單週體驗＋截單順延</strong>」：前一日 18:00 前一鍵暫停即自動順延額度，消除消費者怕吃膩或浪費錢的焦慮。</p>
+      </div>
+    </div>
+    <div class="p-4 border-t border-[#ECE4D9] bg-[#F5F0E8] flex justify-end items-center">
+      <button onclick="resetDemo()" class="text-xs font-bold text-[#D95D39] hover:underline">重置 Demo 狀態</button>
+    </div>
+  </div>
+
+  <!-- Pause Confirmation Modal -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 bg-[#2C2623]/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-[#FDFBF7] rounded-2xl max-w-md w-full p-6 shadow-xl animate-pop border border-[#E8E0D5]">
+      <h3 id="modal-title" class="text-lg font-black text-[#2C2623]">確認暫停明日（週三）配送？</h3>
+      <p id="modal-body" class="text-sm text-[#5C534D] mt-2 leading-relaxed">
+        現在尚未超過今日 18:00 截單時間，暫停後系統將把明日（週三）移出備料名單，並將 1 餐額度自動順延至下週。
+      </p>
+      <div class="mt-6 flex justify-end gap-3">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#DFD6C9] bg-white text-sm font-bold text-[#5C534D] hover:bg-[#F5F0E8]">取消</button>
+        <button id="modal-confirm-btn" onclick="confirmPause()" class="px-5 py-2 rounded-xl brand-gradient text-white text-sm font-bold shadow-xs">確認暫停並順延</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Realistic Checkout / Payment Modal (訂閱付款結帳畫面) -->
+  <div id="checkout-backdrop" class="hidden fixed inset-0 bg-[#2C2623]/45 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-[#FDFBF7] rounded-2xl max-w-md w-full p-6 shadow-2xl animate-pop border border-[#E8E0D5]">
+      <div class="flex items-center justify-between border-b border-[#ECE4D9] pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">💳</span>
+          <h3 class="text-lg font-black text-[#2C2623]">訂閱方案確認與付款</h3>
+        </div>
+        <button onclick="closeCheckout()" class="text-[#8C8179] hover:text-[#2C2623] font-bold">✕</button>
+      </div>
+
+      <!-- Order Summary -->
+      <div class="mt-4 bg-[#F5EFE6] rounded-xl p-4 border border-[#E6DACB] space-y-2 text-xs sm:text-sm">
+        <div class="flex justify-between">
+          <span class="text-[#6B615A]">訂閱方案</span>
+          <span id="co-plan-name" class="font-bold text-[#2C2623]">日常方案（每週 5 餐）</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-[#6B615A]">都會區配送地址</span>
+          <span id="co-station" class="font-semibold text-[#3D3530] text-right max-w-[60%]">台北市信義區松仁路100號12樓（都會商辦／集合住宅）</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-[#6B615A]">外送運費</span>
+          <span class="font-bold text-[#3B6E52]">NT$ 0（都會區順路集單免運）</span>
+        </div>
+        <div class="pt-2 border-t border-[#E3D6C3] flex justify-between items-baseline">
+          <span class="font-bold text-[#2C2623]">本期應付總額</span>
+          <span class="text-xl font-black text-[#D95D39]">NT$ <span id="co-price">550</span></span>
+        </div>
+      </div>
+
+      <!-- Payment Methods -->
+      <div class="mt-4">
+        <div class="text-xs font-bold text-[#3D3530] mb-2">選擇付款方式（心理帳戶：一次預付，整期免掏錢）</div>
+        <div class="grid grid-cols-3 gap-2 text-xs font-bold">
+          <button type="button" onclick="selectPayMethod(this)" class="pay-method py-2.5 px-2 rounded-xl border-2 border-[#D95D39] bg-[#FAF0E8] text-[#C85232] text-center transition">LINE Pay</button>
+          <button type="button" onclick="selectPayMethod(this)" class="pay-method py-2.5 px-2 rounded-xl border border-[#DFD6C9] bg-white text-[#5C534D] hover:border-[#D95D39] text-center transition">Apple Pay</button>
+          <button type="button" onclick="selectPayMethod(this)" class="pay-method py-2.5 px-2 rounded-xl border border-[#DFD6C9] bg-white text-[#5C534D] hover:border-[#D95D39] text-center transition">信用卡</button>
+        </div>
+      </div>
+
+      <p id="co-success-msg" class="hidden mt-4 text-xs font-bold text-[#3B6E52] bg-[#E6EFEA] p-3 rounded-xl border border-[#C8DCD1] text-center">
+        ✅ 付款成功！已為您開通方案並同步至「今日餐桌」。
+      </p>
+
+      <div id="co-actions" class="mt-6 flex justify-end gap-3">
+        <button onclick="closeCheckout()" class="px-4 py-2.5 rounded-xl border border-[#DFD6C9] bg-white text-xs sm:text-sm font-bold text-[#5C534D] hover:bg-[#F5F0E8]">取消</button>
+        <button id="co-pay-btn" onclick="processPayment()" class="flex-1 py-2.5 px-5 rounded-xl brand-gradient text-white text-xs sm:text-sm font-bold shadow-sm hover:opacity-95 transition">
+          確認付款並開通訂閱
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const meals = [
+      { emoji: '🍛', title: '日式舒肥嫩雞咖哩飯', type: '標準均衡餐', rot: '🔄 輪替機制：米飯類主食', desc: '低溫舒肥雞胸搭配季節時蔬與溫潤甘口咖哩，系統已自動為您過濾忌口食材。', cal: 640, tags: ['雞肉', '米飯'] },
+      { emoji: '🍝', title: '義式羅勒青醬野菇雞肉麵', type: '標準均衡餐', rot: '🔄 輪替機制：麵食類交替', desc: '選用杜蘭小麥直麵搭配現打羅勒青醬與綜合鮮菇，避免連續吃飯產生疲乏。', cal: 610, tags: ['雞肉', '麵食'] },
+      { emoji: '🥗', title: '炙燒鹽麴鮭魚紫米能量盒', type: '低脂健康餐', rot: '🔄 輪替機制：海鮮蛋白質', desc: '富含 Omega-3 的挪威鮭魚搭配三色溫沙拉與高纖紫米飯，營養均衡無負擔。', cal: 540, tags: ['海鮮', '米飯'] },
+      { emoji: '🍱', title: '韓式照燒梅花豬雙拼便當', type: '標準均衡餐', rot: '🔄 輪替機制：豬肉主菜輪替', desc: '特製無辣照燒醬汁嫩煎梅花豬，搭配水煮蛋與三樣當季炒時蔬。', cal: 670, tags: ['豬肉', '米飯'] }
+    ];
+
+    let currentMealIdx = 0;
+    let avoidList = ['香菜', '辣'];
+    let remainMeals = 4;
+    let deferredMeals = 0;
+    let isPaused = false;
+    let billingCycle = 'week';
+    let isLoggedIn = false;
+    let pendingPlanName = '';
+    let pendingPlanCount = 0;
+
+    function switchTab(tab) {
+      ['dashboard', 'radar', 'plans', 'auth'].forEach(t => {
+        document.getElementById('view-' + t).classList.add('hidden');
+        const nav = document.getElementById('nav-' + t);
+        if (nav) nav.classList.remove('tab-active');
+        const mnav = document.getElementById('mnav-' + t);
+        if (mnav) {
+          mnav.classList.remove('mobile-tab-active');
+          mnav.classList.add('text-[#6B615A]');
+        }
+      });
+      document.getElementById('view-' + tab).classList.remove('hidden');
+      const activeNav = document.getElementById('nav-' + tab);
+      if (activeNav) activeNav.classList.add('tab-active');
+      const activeMnav = document.getElementById('mnav-' + tab);
+      if (activeMnav) {
+        activeMnav.classList.add('mobile-tab-active');
+        activeMnav.classList.remove('text-[#6B615A]');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Auth Logic
+    function switchAuthMode(mode) {
+      const loginTab = document.getElementById('auth-tab-login');
+      const regTab = document.getElementById('auth-tab-register');
+      const loginForm = document.getElementById('form-login');
+      const regForm = document.getElementById('form-register');
+      if (mode === 'login') {
+        loginTab.className = 'py-2 rounded-lg bg-[#FDFBF7] text-[#2C2623] shadow-xs transition';
+        regTab.className = 'py-2 rounded-lg text-[#6B615A] hover:text-[#2C2623] transition';
+        loginForm.classList.remove('hidden');
+        regForm.classList.add('hidden');
+      } else {
+        regTab.className = 'py-2 rounded-lg bg-[#FDFBF7] text-[#2C2623] shadow-xs transition';
+        loginTab.className = 'py-2 rounded-lg text-[#6B615A] hover:text-[#2C2623] transition';
+        regForm.classList.remove('hidden');
+        loginForm.classList.add('hidden');
+      }
+    }
+
+    let selectedPaymentMethod = 'LINE Pay';
+
+    function applyLoggedInState(userName, stationName, extraInfo = {}) {
+      isLoggedIn = true;
+      const cleanName = userName.split('（')[0].trim() || '曾小姐';
+      const email = extraInfo.email || document.getElementById('prof-email').value || 'tseng.yuw@example.com';
+      const phone = extraInfo.phone || document.getElementById('prof-phone').value || '0912-345-678';
+
+      document.getElementById('banner-logged-out').classList.add('hidden');
+      document.getElementById('banner-logged-in').classList.remove('hidden');
+      document.getElementById('user-greeting').textContent = `嗨，${userName}`;
+      document.getElementById('user-avatar').textContent = cleanName.charAt(0);
+
+      // Toggle Auth View between Guest Login/Register and Member Profile Center
+      document.getElementById('auth-guest-card').classList.add('hidden');
+      document.getElementById('auth-profile-card').classList.remove('hidden');
+      document.getElementById('profile-avatar').textContent = cleanName.charAt(0);
+      document.getElementById('profile-header-name').textContent = cleanName;
+      document.getElementById('profile-header-sub').textContent = `${email} ｜ ${phone}`;
+      document.getElementById('prof-name').value = cleanName;
+      document.getElementById('prof-email').value = email;
+      document.getElementById('prof-phone').value = phone;
+
+      if (stationName) {
+        document.getElementById('display-station').textContent = stationName;
+        document.getElementById('station-select').value = stationName;
+        document.getElementById('prof-address').value = stationName;
+      }
+
+      const headerBtn = document.getElementById('header-auth-btn');
+      headerBtn.textContent = `👤 ${cleanName}（會員資料）`;
+      headerBtn.className = 'text-xs sm:text-sm font-bold text-[#3B6E52] bg-[#E6EFEA] hover:bg-[#D8E7DF] border border-[#C8DCD1] px-3 py-1.5 rounded-full transition';
+
+      const navAuth = document.getElementById('nav-auth');
+      if (navAuth) navAuth.textContent = '會員資料';
+      const mnavAuth = document.getElementById('mnav-auth');
+      if (mnavAuth) mnavAuth.innerHTML = '<span class="text-lg">👤</span><span>會員資料</span>';
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim() || 'tseng.yuw@example.com';
+      applyLoggedInState('曾小姐（都會區外宿租屋示範帳號）', '台北市信義區松仁路100號12樓（都會商辦／集合住宅）', { email });
+      switchTab('dashboard');
+    }
+
+    function quickDemoLogin() {
+      applyLoggedInState('曾小姐（都會區外宿租屋示範帳號）', '台北市信義區松仁路100號12樓（都會商辦／集合住宅）', {
+        email: 'tseng.yuw@example.com',
+        phone: '0912-345-678'
+      });
+      switchTab('dashboard');
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim() || '曾小姐';
+      const phone = document.getElementById('reg-phone').value.trim() || '0912-345-678';
+      const email = document.getElementById('reg-email').value.trim() || 'tseng.yuw@example.com';
+      const station = document.getElementById('reg-station').value;
+      applyLoggedInState(name, station, { email, phone });
+      switchTab('radar');
+    }
+
+    function selectProfilePayMethod(method, el) {
+      selectedPaymentMethod = method;
+      document.querySelectorAll('.prof-pay-btn').forEach(btn => {
+        btn.className = 'prof-pay-btn p-3.5 rounded-xl border border-[#DFD6C9] bg-white hover:border-[#D95D39] text-left transition';
+        btn.querySelector('div:first-child').className = 'font-black text-[#2C2623] text-sm';
+      });
+      el.className = 'prof-pay-btn p-3.5 rounded-xl border-2 border-[#D95D39] bg-[#FAF0E8] text-left transition';
+      el.querySelector('div:first-child').className = 'font-black text-[#C85232] text-sm';
+
+      // Also sync checkout modal payment highlight
+      document.querySelectorAll('.pay-method').forEach(btn => {
+        if (btn.textContent.trim() === method) {
+          selectPayMethod(btn);
+        }
+      });
+    }
+
+    function saveUserProfile(e) {
+      e.preventDefault();
+      const name = document.getElementById('prof-name').value.trim() || '曾小姐';
+      const phone = document.getElementById('prof-phone').value.trim();
+      const email = document.getElementById('prof-email').value.trim();
+      const address = document.getElementById('prof-address').value.trim();
+
+      applyLoggedInState(name, address, { email, phone });
+      const msg = document.getElementById('profile-save-msg');
+      msg.textContent = `✅ 個人資料已儲存！（已同步更新配送地址與預設付款：${selectedPaymentMethod}）`;
+      setTimeout(() => {
+        msg.textContent = '';
+      }, 3000);
+    }
+
+    function logoutUser() {
+      isLoggedIn = false;
+      document.getElementById('banner-logged-in').classList.add('hidden');
+      document.getElementById('banner-logged-out').classList.remove('hidden');
+
+      // Switch Auth View back to Guest Login/Register
+      document.getElementById('auth-profile-card').classList.add('hidden');
+      document.getElementById('auth-guest-card').classList.remove('hidden');
+
+      const headerBtn = document.getElementById('header-auth-btn');
+      headerBtn.textContent = '登入／註冊';
+      headerBtn.className = 'text-xs sm:text-sm font-bold text-[#C85232] bg-[#F7ECE4] hover:bg-[#EFE0D5] border border-[#E5CFC0] px-3 py-1.5 rounded-full transition';
+
+      const navAuth = document.getElementById('nav-auth');
+      if (navAuth) navAuth.textContent = '登入／註冊';
+      const mnavAuth = document.getElementById('mnav-auth');
+      if (mnavAuth) mnavAuth.innerHTML = '<span class="text-lg">👤</span><span>登入註冊</span>';
+    }
+
+    function openNextMeal() {
+      let attempts = 0;
+      do {
+        currentMealIdx = (currentMealIdx + 1) % meals.length;
+        attempts++;
+      } while (avoidList.includes('海鮮') && meals[currentMealIdx].tags.includes('海鮮') && attempts < meals.length);
+
+      const m = meals[currentMealIdx];
+      document.getElementById('meal-emoji').textContent = m.emoji;
+      document.getElementById('meal-title').textContent = m.title;
+      document.getElementById('meal-type-badge').textContent = m.type;
+      document.getElementById('meal-rotation-tag').textContent = m.rot;
+      document.getElementById('meal-desc').textContent = m.desc;
+      document.getElementById('meal-cal').textContent = m.cal;
+      document.getElementById('feedback-toast').classList.add('hidden');
+    }
+
+    function rateMeal(rating) {
+      const toast = document.getElementById('feedback-toast');
+      toast.textContent = `✨ 已記錄您對本餐評價為「${rating}」，AI 口味雷達已自動調整下週推薦權重！`;
+      toast.classList.remove('hidden');
+      if (rating === '好吃') {
+        document.getElementById('w-jp').textContent = '40%';
+        document.getElementById('bar-jp').style.width = '40%';
+        document.getElementById('w-tw').textContent = '40%';
+        document.getElementById('bar-tw').style.width = '40%';
+      }
+    }
+
+    function openPauseModal() {
+      if (!isLoggedIn) {
+        switchTab('auth');
+        return;
+      }
+      if (isPaused) return;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    function confirmPause() {
+      isPaused = true;
+      remainMeals = Math.max(0, remainMeals - 1);
+      deferredMeals += 1;
+      document.getElementById('remain-count').textContent = remainMeals;
+      document.getElementById('deferred-count').textContent = deferredMeals;
+
+      const btn = document.getElementById('pause-btn');
+      btn.textContent = '✓ 已暫停明日配送（額度已自動順延）';
+      btn.className = 'w-full py-3.5 px-4 rounded-xl bg-[#3B6E52] text-white font-bold text-sm flex items-center justify-center gap-2 cursor-default';
+
+      document.getElementById('wed-card').className = 'p-3 rounded-xl bg-[#F2ECE4] border border-dashed border-[#CFC4B6]';
+      document.getElementById('wed-icon').textContent = '⏸️';
+      document.getElementById('wed-status').textContent = '已順延';
+      document.getElementById('wed-status').className = 'text-[#6B615A] font-semibold';
+      closeModal();
+    }
+
+    function transferMeal() {
+      if (!isLoggedIn) {
+        switchTab('auth');
+        return;
+      }
+      document.getElementById('transfer-msg').classList.remove('hidden');
+    }
+
+    function toggleAvoid(el, item) {
+      if (avoidList.includes(item)) {
+        avoidList = avoidList.filter(i => i !== item);
+        el.className = 'avoid-chip px-3.5 py-2 rounded-full text-xs font-bold bg-[#EFEAE2] text-[#5C534D] border border-[#E0D7CB]';
+        el.textContent = '+ ' + (item === '辣' ? '不吃辣' : item === '香菜' ? '不吃香菜' : item);
+      } else {
+        avoidList.push(item);
+        el.className = 'avoid-chip px-3.5 py-2 rounded-full text-xs font-bold bg-[#F8E5E2] text-[#B34338] border border-[#E8C5C0]';
+        el.textContent = '✕ ' + (item === '辣' ? '不吃辣' : item === '香菜' ? '不吃香菜' : item);
+      }
+    }
+
+    function addCustomAvoid() {
+      const input = document.getElementById('custom-avoid-input');
+      const val = input.value.trim();
+      if (!val) return;
+      if (!avoidList.includes(val)) {
+        avoidList.push(val);
+        const container = document.getElementById('blacklist-container');
+        const btn = document.createElement('button');
+        btn.className = 'avoid-chip px-3.5 py-2 rounded-full text-xs font-bold bg-[#F8E5E2] text-[#B34338] border border-[#E8C5C0]';
+        btn.textContent = '✕ 不吃' + val;
+        btn.onclick = function() { toggleAvoid(btn, val); };
+        container.appendChild(btn);
+      }
+      input.value = '';
+    }
+
+    function selectTier(tier) {
+      const std = document.getElementById('tier-std');
+      const hl = document.getElementById('tier-healthy');
+      if (tier === '標準均衡餐') {
+        std.className = 'p-3.5 rounded-xl border-2 border-[#D95D39] bg-[#FAF0E8] text-left transition';
+        hl.className = 'p-3.5 rounded-xl border border-[#DFD6C9] bg-white hover:border-[#D95D39] text-left transition';
+        document.getElementById('w-hl').textContent = '20%';
+        document.getElementById('bar-hl').style.width = '20%';
+        document.getElementById('w-tw').textContent = '45%';
+        document.getElementById('bar-tw').style.width = '45%';
+      } else {
+        hl.className = 'p-3.5 rounded-xl border-2 border-[#D95D39] bg-[#FAF0E8] text-left transition';
+        std.className = 'p-3.5 rounded-xl border border-[#DFD6C9] bg-white hover:border-[#D95D39] text-left transition';
+        document.getElementById('w-hl').textContent = '55%';
+        document.getElementById('bar-hl').style.width = '55%';
+        document.getElementById('w-tw').textContent = '25%';
+        document.getElementById('bar-tw').style.width = '25%';
+      }
+    }
+
+    function updateBudget(val) {
+      document.getElementById('budget-val').textContent = val;
+      document.getElementById('meal-price').textContent = val;
+    }
+
+    function savePreferences() {
+      const station = document.getElementById('station-select').value;
+      document.getElementById('display-station').textContent = station;
+      const profAddr = document.getElementById('prof-address');
+      if (profAddr) profAddr.value = station;
+      document.getElementById('filter-confirm-tag').textContent = avoidList.length > 0 ? '✓ 已排除：' + avoidList.join('、') : '✓ 無忌口限制';
+      const msg = document.getElementById('save-radar-msg');
+      msg.textContent = '✅ 口味雷達與配送地址已儲存！系統將依此過濾並排程未來配送。';
+      setTimeout(() => {
+        msg.textContent = '';
+        switchTab('dashboard');
+      }, 900);
+    }
+
+    function setBilling(cycle) {
+      billingCycle = cycle;
+      const wBtn = document.getElementById('bill-week');
+      const mBtn = document.getElementById('bill-month');
+      if (cycle === 'week') {
+        wBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#FDFBF7] text-[#2C2623] shadow-xs transition';
+        mBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-[#6B615A] hover:text-[#2C2623] transition';
+        document.getElementById('price-light').textContent = '330';
+        document.getElementById('unit-light').textContent = ' / 週（每週 3 餐）';
+        document.getElementById('price-daily').textContent = '550';
+        document.getElementById('unit-daily').textContent = ' / 週（每週 5 餐）';
+        document.getElementById('price-full').textContent = '1,050';
+        document.getElementById('unit-full').textContent = ' / 週（每週 10 餐）';
+      } else {
+        mBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#FDFBF7] text-[#2C2623] shadow-xs transition';
+        wBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-[#6B615A] hover:text-[#2C2623] transition';
+        document.getElementById('price-light').textContent = '1,180';
+        document.getElementById('unit-light').textContent = ' / 月（共 12 餐｜9折）';
+        document.getElementById('price-daily').textContent = '1,980';
+        document.getElementById('unit-daily').textContent = ' / 月（共 20 餐｜9折）';
+        document.getElementById('price-full').textContent = '3,780';
+        document.getElementById('unit-full').textContent = ' / 月（共 40 餐｜9折）';
+      }
+    }
+
+    // Realistic Checkout Flow
+    function openCheckoutModal(name, count) {
+      if (!isLoggedIn) {
+        switchTab('auth');
+        return;
+      }
+      pendingPlanName = name;
+      pendingPlanCount = count;
+      const priceMap = {
+        week: { 3: '330', 5: '550', 10: '1,050' },
+        month: { 3: '1,180', 5: '1,980', 10: '3,780' }
+      };
+      const cycleText = billingCycle === 'week' ? `每週 ${count} 餐` : `每月 ${count * 4} 餐`;
+      document.getElementById('co-plan-name').textContent = `${name}（${cycleText}）`;
+      document.getElementById('co-station').textContent = document.getElementById('display-station').textContent;
+      document.getElementById('co-price').textContent = priceMap[billingCycle][count];
+      document.getElementById('co-success-msg').classList.add('hidden');
+      document.getElementById('co-actions').classList.remove('hidden');
+      document.getElementById('co-pay-btn').textContent = '確認付款並開通訂閱';
+      document.getElementById('co-pay-btn').disabled = false;
+      document.getElementById('checkout-backdrop').classList.remove('hidden');
+    }
+
+    function selectPayMethod(el) {
+      document.querySelectorAll('.pay-method').forEach(btn => {
+        btn.className = 'pay-method py-2.5 px-2 rounded-xl border border-[#DFD6C9] bg-white text-[#5C534D] hover:border-[#D95D39] text-center transition';
+      });
+      el.className = 'pay-method py-2.5 px-2 rounded-xl border-2 border-[#D95D39] bg-[#FAF0E8] text-[#C85232] text-center transition';
+    }
+
+    function processPayment() {
+      const btn = document.getElementById('co-pay-btn');
+      btn.textContent = '付款處理中...';
+      btn.disabled = true;
+      setTimeout(() => {
+        document.getElementById('co-actions').classList.add('hidden');
+        document.getElementById('co-success-msg').classList.remove('hidden');
+        const cycleText = billingCycle === 'week' ? `每週${pendingPlanCount}餐` : `每月${pendingPlanCount * 4}餐`;
+        document.getElementById('active-plan-badge').textContent = `${pendingPlanName}｜${cycleText}`;
+        remainMeals = billingCycle === 'week' ? pendingPlanCount : pendingPlanCount * 4;
+        document.getElementById('remain-count').textContent = remainMeals;
+        setTimeout(() => {
+          closeCheckout();
+          switchTab('dashboard');
+        }, 1100);
+      }, 600);
+    }
+
+    function closeCheckout() {
+      document.getElementById('checkout-backdrop').classList.add('hidden');
+    }
+
+    function toggleTheoryDrawer() {
+      const drawer = document.getElementById('theory-drawer');
+      drawer.classList.toggle('translate-x-full');
+    }
+
+    function resetDemo() {
+      isPaused = false;
+      remainMeals = 4;
+      deferredMeals = 0;
+      document.getElementById('remain-count').textContent = 4;
+      document.getElementById('deferred-count').textContent = 0;
+      const btn = document.getElementById('pause-btn');
+      btn.innerHTML = '<span>⏸️</span> 暫停明日（週三）配送並順延額度';
+      btn.className = 'w-full py-3.5 px-4 rounded-xl brand-gradient hover:opacity-95 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2';
+      document.getElementById('wed-card').className = 'p-3 rounded-xl bg-white border border-[#E2D9CE]';
+      document.getElementById('wed-icon').textContent = '🎁';
+      document.getElementById('wed-status').textContent = '待配餐';
+      document.getElementById('wed-status').className = 'text-[#3B6E52] font-semibold';
+      document.getElementById('transfer-msg').classList.add('hidden');
+      logoutUser();
+      toggleTheoryDrawer();
+    }
+  </script>
+</body>
+</html>
